@@ -7,3 +7,6 @@ nest-asyncio>=1.6
 # Used only by the notebook artifact exporter, not by request handling.
 pandas==2.3.3
 requests>=2.32
+
+# Локальные тесты Telegram-бота (без токена).
+-r bot/requirements.txt

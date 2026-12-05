@@ -1,0 +1,2 @@
+# Совпадает с группой bot в корневом pyproject.toml.
+aiogram==3.33.0
