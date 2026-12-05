@@ -24,7 +24,7 @@
 | `docs/MONITORING.md` | план мониторинга: метрики, ≥3 аллерта, действия при отклонениях |
 | `report/Отчёт_итоговый_проект.docx` | отчёт 5–7 страниц |
 | `presentation/Защита_SpamClickbaitClassification.pptx` | презентация 14 слайдов |
-| `speech/Выступление_5_минут.md` | текст выступления на 5 минут |
+|  |  |
 
 Опорные материалы проекта (не изменялись): корневой `README.md`, `MODEL_CARD.md`,
 `inference-api/` (FastAPI-сервис, Dockerfile, тесты API/ASR и бота), `Datasets/` (ноутбуки, EDA,
