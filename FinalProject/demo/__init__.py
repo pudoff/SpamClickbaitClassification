@@ -6,10 +6,11 @@
 - drift: PSI и KS-тест для мониторинга дрейфа (по образцу практики В13 курса).
 
 Код самодостаточен (не импортирует inference-api), чтобы ноутбук работал в Colab.
-Нормализация demo-clean-v1 — упрощённый вариант clean-text-v2 из app/text.py.
+Предобработка demo-pandas-v2 версионируется отдельно от рабочего ансамбля.
 """
 
 from demo.data import (  # noqa: F401
+    PREPROCESSING_VERSION,
     clean_text,
     group_split,
     load_dataset,
