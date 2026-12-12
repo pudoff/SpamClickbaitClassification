@@ -1,0 +1,104 @@
+{
+  "source": {
+    "file": "Datasets/df.csv",
+    "sha256": "81f71b60838303dc9364eea343379a1c59aea9469bd52c46f5041e282c06430c",
+    "description": "Объединение примерно восьми корпусов Kaggle; преимущественно английские источники, машинно переведённые на русский Helsinki-NLP/opus-mt-en-ru.",
+    "language": "Преимущественно русский (машинный перевод с английского); встречаются латиница и смешанные фрагменты."
+  },
+  "classes": {
+    "0": "Обычное",
+    "1": "Спам",
+    "2": "Кликбейт"
+  },
+  "raw_valid_class_counts": {
+    "0": 370272,
+    "1": 157100,
+    "2": 114365
+  },
+  "prepared_class_counts": {
+    "0": 267812,
+    "1": 96214,
+    "2": 69345
+  },
+  "load": {
+    "recovered_records": 641737,
+    "skipped": {
+      "метка не число": 1270,
+      "метка вне {0,1,2}": 1
+    }
+  },
+  "filtering": {
+    "rules": {
+      "min_cyrillic_words": 3,
+      "remove_runs_longer_than": 3,
+      "repeat_action": "remove_fragment_then_filter"
+    },
+    "input_rows": 641737,
+    "retained_rows": 604797,
+    "excluded_rows": 36940,
+    "no_cyrillic": 20427,
+    "fewer_than_3_cyrillic_words": 36940,
+    "invalid_label": 0,
+    "rows_with_removed_repeats": 109447,
+    "removed_repeat_fragments": 505301,
+    "corrected_retained_rows": 88344,
+    "input_classes": {
+      "0": 370272,
+      "1": 157100,
+      "2": 114365
+    },
+    "retained_classes": {
+      "0": 353382,
+      "1": 138503,
+      "2": 112912
+    },
+    "note": "Причины исключения пересекаются; счётчики нельзя складывать."
+  },
+  "deduplicated_rows_before_conflicts": 433713,
+  "conflicting_raw_texts": 171,
+  "split": {
+    "protocol": "grouped-fit-dev-test-macro-v1",
+    "split_id": "8fcc58bc420af8aed5a8d3b514aafc8bcb6c70188ab60b0a97e8fc16cd563acd",
+    "random_state": 42,
+    "test_group_fraction": 0.2,
+    "dev_fraction_of_remaining_groups": 0.1,
+    "rows": 433371,
+    "normalized_groups": 424564,
+    "groups_with_conflicting_labels": 1148,
+    "overlapping_normalized_groups": {
+      "fit_dev": 0,
+      "fit_test": 0,
+      "dev_test": 0
+    },
+    "partitions": {
+      "fit": {
+        "rows": 312020,
+        "groups": 305685,
+        "class_counts": {
+          "0": 192826,
+          "1": 69239,
+          "2": 49955
+        }
+      },
+      "dev": {
+        "rows": 34521,
+        "groups": 33966,
+        "class_counts": {
+          "0": 21312,
+          "1": 7691,
+          "2": 5518
+        }
+      },
+      "test": {
+        "rows": 86830,
+        "groups": 84913,
+        "class_counts": {
+          "0": 53674,
+          "1": 19284,
+          "2": 13872
+        }
+      }
+    }
+  },
+  "preparation_seconds": 137.39957839999988
+}

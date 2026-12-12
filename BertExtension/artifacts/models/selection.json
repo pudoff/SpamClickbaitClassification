@@ -1,0 +1,21 @@
+{
+  "model_id": "ensemble_extended",
+  "title": "Extended ensemble: best LR + BiGRU + char-CNN + 2 BERT",
+  "selection_rule": "max dev macro-F1; tie-break dev accuracy; test не участвовал",
+  "dev_macro_f1": 0.8669058065053356,
+  "dev_accuracy": 0.8982937921844675,
+  "components": [
+    "tfidf_exp5",
+    "hybrid_bigru",
+    "char_cnn",
+    "bert_manual",
+    "bert_hf"
+  ],
+  "weights": [
+    0.3,
+    0.0,
+    0.1,
+    0.4,
+    0.2
+  ]
+}

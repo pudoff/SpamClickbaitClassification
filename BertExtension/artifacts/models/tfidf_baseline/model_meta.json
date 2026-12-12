@@ -1,0 +1,155 @@
+{
+  "model_id": "tfidf_baseline",
+  "title": "TF-IDF word+char + LR (baseline)",
+  "family": "classical",
+  "source": "inference-api/training/train.py",
+  "config_name": "baseline",
+  "config": {
+    "word_ngram_range": [
+      1,
+      2
+    ],
+    "word_min_df": 3,
+    "word_max_features": 30000,
+    "word_sublinear_tf": true,
+    "char_analyzer": "char_wb",
+    "char_ngram_range": [
+      3,
+      5
+    ],
+    "char_min_df": 3,
+    "char_max_features": 30000,
+    "char_sublinear_tf": false,
+    "union_transformer_weights": null,
+    "clf_C": 10.0,
+    "clf_class_weight": "balanced",
+    "clf_max_iter": 1000,
+    "clf_solver": "lbfgs"
+  },
+  "selection_metric": "dev macro-F1",
+  "best_epoch": null,
+  "fit_seconds": 396.6111278000026,
+  "sklearn_version": "1.10.0",
+  "val_metrics": {
+    "n": 34521,
+    "accuracy": 0.8144897308884447,
+    "macro_f1": 0.7897586111485669,
+    "weighted_f1": 0.8223239793156157,
+    "pr_auc_macro_ovr": 0.8757774038010316,
+    "roc_auc_macro_ovr": 0.9437416354516962,
+    "pr_auc_per_class": {
+      "0": 0.9498140296091031,
+      "1": 0.9687694635661025,
+      "2": 0.7087487182278895
+    },
+    "roc_auc_per_class": {
+      "0": 0.9264235828350494,
+      "1": 0.9876314208227177,
+      "2": 0.9171699026973212
+    },
+    "confusion_matrix": [
+      [
+        16866,
+        817,
+        3629
+      ],
+      [
+        492,
+        7034,
+        165
+      ],
+      [
+        1214,
+        87,
+        4217
+      ]
+    ],
+    "per_class": {
+      "Обычное": {
+        "precision": 0.9081412879603704,
+        "recall": 0.7913851351351351,
+        "f1": 0.8457526827800622,
+        "support": 21312,
+        "pr_auc": 0.9498140296091031,
+        "roc_auc": 0.9264235828350494
+      },
+      "Спам": {
+        "precision": 0.8861174099269338,
+        "recall": 0.9145754778312313,
+        "f1": 0.9001215688783671,
+        "support": 7691,
+        "pr_auc": 0.9687694635661025,
+        "roc_auc": 0.9876314208227177
+      },
+      "Кликбейт": {
+        "precision": 0.5264011983522656,
+        "recall": 0.764226168901776,
+        "f1": 0.6234015817872718,
+        "support": 5518,
+        "pr_auc": 0.7087487182278895,
+        "roc_auc": 0.9171699026973212
+      }
+    }
+  },
+  "test_metrics": {
+    "n": 86830,
+    "accuracy": 0.8185650120925947,
+    "macro_f1": 0.7937763108599946,
+    "weighted_f1": 0.8257816442538484,
+    "pr_auc_macro_ovr": 0.8780689881453335,
+    "roc_auc_macro_ovr": 0.9448879720216493,
+    "pr_auc_per_class": {
+      "0": 0.9501513090175501,
+      "1": 0.9689222561117425,
+      "2": 0.715133399306708
+    },
+    "roc_auc_per_class": {
+      "0": 0.9267712173953043,
+      "1": 0.988108774326988,
+      "2": 0.9197839243426555
+    },
+    "confusion_matrix": [
+      [
+        42734,
+        2105,
+        8835
+      ],
+      [
+        1193,
+        17744,
+        347
+      ],
+      [
+        3093,
+        181,
+        10598
+      ]
+    ],
+    "per_class": {
+      "Обычное": {
+        "precision": 0.9088472990216929,
+        "recall": 0.7961769199239855,
+        "f1": 0.8487894015532207,
+        "support": 53674,
+        "pr_auc": 0.9501513090175501,
+        "roc_auc": 0.9267712173953043
+      },
+      "Спам": {
+        "precision": 0.8858711932101847,
+        "recall": 0.920141049574777,
+        "f1": 0.902680978786183,
+        "support": 19284,
+        "pr_auc": 0.9689222561117425,
+        "roc_auc": 0.988108774326988
+      },
+      "Кликбейт": {
+        "precision": 0.535793731041456,
+        "recall": 0.7639850057670127,
+        "f1": 0.6298585522405801,
+        "support": 13872,
+        "pr_auc": 0.715133399306708,
+        "roc_auc": 0.9197839243426555
+      }
+    }
+  }
+}
