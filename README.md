@@ -36,7 +36,7 @@
 ├── Reports/                       ← снимок манифеста ансамбля для Model Card, BPMN-диаграмма
 ├── Переобучение.bpmn              ← BPMN процесса переобучения
 ├── ConceptAndArchitecture/
-│   ├── до ревью/                  ← версия 1 (история): docx, pptx, прототип audio_module
+│   ├── до ревью/                  ← версия 1 (история): docx, pptx
 │   └── после ревью/               ← версия 2 — актуальный концепт, архитектура, OpenAPI-контракт
 └── CasesAndTeams/                 ← описание кейсов и состав команд курса
 ```
@@ -81,6 +81,7 @@ docker compose ps            # после загрузки моделей: Up �
 | Эндпоинт | Что делает |
 |---|---|
 | `POST /predict` | `{"text": "...", "threshold": 0.6}` → `status`, `label`, `confidence`, `scores` |
+| `POST /v1/transcriptions` | Файл в multipart-поле `audio` → расшифровка русской речи |
 | `POST /v1/classifications` | Файл в multipart-поле `audio` → расшифровка и результат классификации |
 | `GET /healthcheck` | Сервис жив и модель загружена (иначе ответ 503 с причиной) |
 | `GET /model-info` | Версия модели, дата обучения, метрики, конфигурация, пороги |
@@ -97,11 +98,12 @@ docker compose down                                    # остановить
 
 ### Демо в Telegram
 
-Скопируйте `.env.example` в `.env`, заполните `TELEGRAM_BOT_TOKEN` токеном, полученным командой
-`/newbot` у [BotFather](https://t.me/BotFather), и проверьте `MODEL_FILE`. Если используется локальный комплект
-TF-IDF/LR из `inference-api/models/`, задайте `MODEL_FILE=model.joblib`.
+Скопируйте `.env.example` в `.env` и укажите в `TELEGRAM_BOT_TOKEN` токен,
+полученный командой `/newbot` у [BotFather](https://t.me/BotFather).
+Compose передаёт токен только контейнеру `bot`. Для локального комплекта
+TF-IDF/LR из `inference-api/models/` задайте `MODEL_FILE=model.joblib`.
 
-```bash
+```powershell
 docker compose --profile telegram up -d --build
 docker compose logs -f inference-api bot
 ```
@@ -224,9 +226,9 @@ poetry run python -m pytest -q Datasets/scripts/test_dataset_filtering.py Datase
 | Воспроизводимое обучение в контейнере (`trainer`) | ✅ конфигурации из ноутбука: baseline, exp1–exp5 |
 | Рефакторинг `inference-api` без изменения поведения | ✅ общие модули (`labels`, `artifacts`, `logs`, `training/data`, `metrics`), экспорт по шагам; снимки контракта и вероятностей в тестах |
 | Исправления после рефакторинга | ✅ маскирование ссылок КАПСОМ (`clean-text-v2`), `httpx2` для TestClient, загрузка моделей через joblib, `.gitignore`/`.dockerignore` |
-| ASR (GigaAM-v3 + Silero VAD + определение языка) | ✅ `/v1/classifications` в inference-api |
+| ASR (GigaAM-v3 + Silero VAD + определение языка) | ✅ `/v1/transcriptions` и `/v1/classifications` в inference-api |
 | Аудио-API `/v1/classifications` | ✅ учебное демо, полный целевой контракт описан в `04-service-contract.openapi.yaml` |
 | Telegram-бот (aiogram) | ✅ учебное демо с `/start`, `/help` и приёмом голоса, аудиофайлов, текста и `.txt` |
-| TTS-обогащение (Piper), калибровка, holdout реальных голосовых | ⏳ не начато |
+| [TTS-обогащение, калибровка и проверка на голосовых](inference-api/audio_module/README.md#5-эксперимент-на-голосовых) | Piper → GigaAM проверен на 36 синтетических записях. Для итоговой оценки нужны `voice-calib` и `voice-holdout` |
 
 Важно: метрики модели на `df.csv` **завышены** (классы взяты из разных источников, сплит случайный; ревью, R-36). Итоговое качество проверяется на реальных голосовых (концепт v2, `05-mlops-and-validation.md`).

@@ -48,6 +48,7 @@ def check_audio_format(path: str | Path, timeout: float) -> None:
         timeout,
     )
     if probe.returncode:
+        # Повреждённый файл с известным контейнером отличается от неизвестного формата.
         with open(path, "rb") as audio:
             prefix = audio.read(12)
         if (

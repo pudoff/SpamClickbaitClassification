@@ -1,41 +1,27 @@
-from __future__ import annotations
+"""Ограничения загрузки и преобразование результата ASR для HTTP."""
 
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Literal
 
 from fastapi import HTTPException, Request, Response, UploadFile
 from fastapi.routing import APIRoute
 from pydantic import ValidationError
 from starlette.types import Message
 
-from app.schemas import PredictRequest
+from app.schemas import PredictRequest, TranscriptionResponse
 from audio_module.audio_io import AudioDecodeError, AudioTooLongError, UnsupportedAudioError
-
-if TYPE_CHECKING:
-    from audio_module.stt_service import STTService
+from audio_module.stt_service import STTService
 
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 MAX_MULTIPART_OVERHEAD = 64 * 1024
 logger = logging.getLogger("inference-api")
 
 
-@dataclass(frozen=True)
-class Transcription:
-    reason: Literal["no_speech", "speech_too_short", "unsupported_language"] | None
-    detected_language: str | None
-    audio_duration_s: float
-    speech_duration_s: float
-    transcript: str | None
-    asr_model: str
-    lid_model: str
-    timings_ms: dict[str, int]
-
-
 class AudioUploadRoute(APIRoute):
+    """Ограничивает тело запроса до разбора multipart, включая потоковую загрузку."""
+
     def get_route_handler(self) -> Callable[[Request], Awaitable[Response]]:
         handle = super().get_route_handler()
 
@@ -67,13 +53,11 @@ class AudioUploadRoute(APIRoute):
 def load_stt(num_threads: int) -> STTService:
     import torch
 
-    from audio_module.stt_service import STTService
-
     torch.set_num_threads(num_threads)
     return STTService()
 
 
-def transcribe(audio: UploadFile, request: Request) -> Transcription:
+def transcribe(audio: UploadFile, request: Request) -> TranscriptionResponse:
     if audio.size is not None and audio.size > MAX_AUDIO_BYTES:
         raise HTTPException(413, detail="payload_too_large")
     stt = request.app.state.stt
@@ -116,7 +100,8 @@ def transcribe(audio: UploadFile, request: Request) -> Transcription:
         except ValidationError:
             reason = "no_speech"
 
-    return Transcription(
+    return TranscriptionResponse(
+        status="transcribed" if transcript else "not_classified",
         reason=reason,
         detected_language=result.language,
         audio_duration_s=result.duration_s,

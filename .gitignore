@@ -25,10 +25,21 @@ Datasets/outputs/*.pkl
 Datasets/outputs/*.bak_*
 *.pkl
 Datasets/mlruns/
+Datasets/voice/
+
 
 # Артефакты моделей в любом месте (веса, пайплайны sklearn); уже отслеживаемые файлы это не затрагивает
 *.pt
 *.joblib
+BertExtension/artifacts/hf_cache/
+BertExtension/artifacts/models/**/model.safetensors
+BertExtension/artifacts/models/**/checkpoints/
+BertExtension/artifacts/models/**/*.npy
+BertExtension/artifacts/*.log
+BertExtension/artifacts/data/encoded_*/
+BertExtension/artifacts/models/*.npy
+BertExtension/artifacts/*.log
+
 
 # Inference API: артефакты моделей и секреты
 inference-api/models/*

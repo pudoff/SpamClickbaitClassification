@@ -13,15 +13,15 @@ REASON_UNSUPPORTED_LANGUAGE = "unsupported_language"
 @dataclass
 class ASRConfig:
     sample_rate: int = 16_000
-    max_duration_s: float = 300.0  # лимит бота - duration <= 300
-    ffmpeg_timeout_s: float = 15.0
+    max_duration_s: float = 300.0  # лимит бота: duration <= 300
+    ffmpeg_timeout_s: float = 15.0  # таймаут FFmpeg
     vad_threshold: float = 0.5
     vad_min_speech_ms: int = 250
     vad_min_silence_ms: int = 300
-    max_chunk_s: float = 20.0  # лимит transcribe у GigaAM - 25
-    min_speech_s: float = 1.0
-    lid_max_s: float = 30.0
-    lid_reject_prob: float = 0.70
+    max_chunk_s: float = 20.0  # лимит transcribe у GigaAM — 25
+    min_speech_s: float = 1.0  # меньше -> speech_too_short
+    lid_max_s: float = 30.0  # LID по первым <=30 сек речи
+    lid_reject_prob: float = 0.70  # P(не ru) >= 0.70 -> unsupported_language
 
 
 @dataclass

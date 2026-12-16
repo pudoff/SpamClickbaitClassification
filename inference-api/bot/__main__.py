@@ -1,3 +1,5 @@
+"""Запуск Telegram-бота через long polling."""
+
 import asyncio
 import logging
 import os

@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import numpy as np
-from faster_whisper import WhisperModel
 
 
 class LanguageDetector:
     name = "faster-whisper-base"
 
     def __init__(self, model_size: str = "base"):
+        from faster_whisper import WhisperModel  # lazy
+
         self.model = WhisperModel(model_size, device="cpu", compute_type="int8")
 
     def detect(self, wave: np.ndarray) -> tuple[str, float]:

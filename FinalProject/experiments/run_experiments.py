@@ -30,6 +30,7 @@ sys.path.insert(0, str(FINAL_DIR))
 from demo import (  # noqa: E402
     CONFIGS,
     LABEL_NAMES,
+    PREPROCESSING_VERSION,
     build_pipeline,
     evaluate,
     group_split,
@@ -68,7 +69,9 @@ def plot_confusion(cm: np.ndarray, title: str, path: Path) -> None:
     ax.set_title(title)
     for i in range(3):
         for j in range(3):
-            ax.text(j, i, str(cm[i, j]), ha="center", va="center", color="black" if cm[i, j] < cm.max() * 0.6 else "white")
+            ax.text(
+                j, i, str(cm[i, j]), ha="center", va="center", color="black" if cm[i, j] < cm.max() * 0.6 else "white"
+            )
     fig.colorbar(im, fraction=0.046)
     fig.tight_layout()
     fig.savefig(path, dpi=130)
@@ -88,7 +91,7 @@ def plot_comparison(rows: list[dict], path: Path) -> None:
     fig, ax = plt.subplots(figsize=(8, 4.2))
     ax.bar(x - 0.18, macro, 0.36, label="macro-F1")
     ax.bar(x + 0.18, acc, 0.36, label="accuracy")
-    for xi, v in zip(x - 0.18, macro):
+    for xi, v in zip(x - 0.18, macro, strict=True):
         ax.text(xi, v + 0.005, f"{v:.3f}", ha="center", fontsize=8)
     ax.set_xticks(x, names, rotation=15)
     ax.set_ylim(0, 1.0)
@@ -104,11 +107,13 @@ def main() -> None:
     ap.add_argument("--data", type=Path, default=ROOT / "Datasets" / "df.csv")
     ap.add_argument("--max-rows", type=int, default=60_000)
     ap.add_argument("--out", type=Path, default=FINAL_DIR / "experiments" / "results")
-    ap.add_argument("--tracking-uri", default=None, help="MLflow tracking URI (по умолчанию sqlite в experiments/mlflow.db)")
+    ap.add_argument(
+        "--tracking-uri", default=None, help="MLflow tracking URI (по умолчанию sqlite в experiments/mlflow.db)"
+    )
     ap.add_argument("--no-mlflow", action="store_true")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    tracking_uri = args.tracking_uri or (FINAL_DIR / "experiments" / "mlflow.db").resolve().as_uri().replace("file:///", "sqlite:///")
+    tracking_uri = args.tracking_uri or "sqlite:///" + (FINAL_DIR / "experiments" / "mlflow.db").resolve().as_posix()
 
     t_start = time.perf_counter()
     print(f"[1/6] Загрузка и очистка {args.data} (выборка до {args.max_rows})...")
@@ -132,7 +137,7 @@ def main() -> None:
         "numpy": np.__version__,
         "timestamp_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset_sha256": data_sha,
-        "normalizer": "demo-clean-v1",
+        "normalizer": PREPROCESSING_VERSION,
     }
 
     use_mlflow = not args.no_mlflow
@@ -158,7 +163,15 @@ def main() -> None:
         import mlflow
 
         with mlflow.start_run(run_name=name):
-            mlflow.log_params({**params, "seed": SEED, "dataset_sha256": data_sha[:16], "sklearn": sklearn.__version__})
+            mlflow.log_params(
+                {
+                    **params,
+                    "seed": SEED,
+                    "dataset_sha256": data_sha[:16],
+                    "sklearn": sklearn.__version__,
+                    "preprocessing_version": PREPROCESSING_VERSION,
+                }
+            )
             mlflow.log_metrics({k: v for k, v in metrics.items() if isinstance(v, (int, float))})
             for p in artifacts.values():
                 mlflow.log_artifact(str(p))
@@ -167,7 +180,12 @@ def main() -> None:
     maj = int(np.bincount(y_fit).argmax())
     m0 = evaluate(y_test, np.full(len(y_test), maj))
     results.append({"run": "E0_majority", "params": {"strategy": "majority_class"}, "test": m0})
-    log_run("E0_majority", {"strategy": "majority_class"}, {"test_macro_f1": m0["macro_f1"], "test_accuracy": m0["accuracy"]}, {})
+    log_run(
+        "E0_majority",
+        {"strategy": "majority_class"},
+        {"test_macro_f1": m0["macro_f1"], "test_accuracy": m0["accuracy"]},
+        {},
+    )
     print(f"[3/6] E0 majority: macro-F1={m0['macro_f1']}, acc={m0['accuracy']}")
 
     # E1–E3: TF-IDF + LR
@@ -209,7 +227,10 @@ def main() -> None:
             },
             {"confusion_matrix": cm_path},
         )
-        print(f"      {name}: dev macro-F1={m_dev['macro_f1']}, test macro-F1={m_test['macro_f1']}, acc={m_test['accuracy']} ({fit_time:.0f} с)")
+        print(
+            f"      {name}: dev macro-F1={m_dev['macro_f1']}, "
+            f"test macro-F1={m_test['macro_f1']}, acc={m_test['accuracy']} ({fit_time:.0f} с)"
+        )
 
     # E4: ансамбль-смесь E1–E3, веса по dev
     print("[4/6] E4 blend: подбор весов на dev...")
@@ -231,7 +252,12 @@ def main() -> None:
     log_run(
         "E4_blend",
         {"weights": str(weights), "selection_split": "dev"},
-        {"dev_macro_f1": dev_f1, "test_macro_f1": m4["macro_f1"], "test_accuracy": m4["accuracy"], "coverage": pol4["coverage"]},
+        {
+            "dev_macro_f1": dev_f1,
+            "test_macro_f1": m4["macro_f1"],
+            "test_accuracy": m4["accuracy"],
+            "coverage": pol4["coverage"],
+        },
         {"confusion_matrix": cm4},
     )
     print(f"      E4 weights={weights}: test macro-F1={m4['macro_f1']}, acc={m4['accuracy']}")
@@ -270,7 +296,9 @@ def main() -> None:
             "f1_spam_after": m_short["per_class"]["spam"]["f1"],
         },
     }
-    print(f"      PSI fit/test={drift['fit_vs_test']['psi_words']}; короткие реплики: {drift['simulated_short_8_words']}")
+    print(
+        f"      PSI fit/test={drift['fit_vs_test']['psi_words']}; короткие реплики: {drift['simulated_short_8_words']}"
+    )
 
     # Сохранение результатов
     plot_comparison(results, args.out / "experiments_comparison.png")

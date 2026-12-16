@@ -13,8 +13,10 @@ from audio_module.audio_io import (
     probe_duration,
     write_wav,
 )
+from audio_module.benchmark_asr import wer
 from audio_module.schemas import ASRConfig
 from audio_module.stt_service import STTService
+from audio_module.tts_generator import add_noise, sample_params, sanitize_text
 from audio_module.vad import merge_segments
 
 SR = 16_000
@@ -147,3 +149,26 @@ def test_ok_and_contract(ogg):
 def test_merge_segments():
     assert merge_segments([(0, 5), (6, 12), (13, 19), (21, 30)], 20) == [(0, 19), (21, 30)]
     assert merge_segments([(0, 45)], 20) == [(0, 20), (20, 40), (40, 45)]
+
+
+def test_wer():
+    assert wer("Привет, мир!", "привет мир") == 0.0
+    assert wer("один два три четыре", "один два три") == 0.25
+    assert wer("ёлка", "елка") == 0.0
+
+
+def test_sanitize_text():
+    assert sanitize_text("Купи iPhone за 5 рублей сейчас!") != ""
+    assert "iPhone" not in sanitize_text("Купи iPhone за 5 рублей сейчас!")
+    assert sanitize_text("ok") == ""
+
+
+def test_augmentation_and_encode(tmp_path):
+    rng = np.random.default_rng(1)
+    p = sample_params(rng)
+    assert 0.9 <= p.speed <= 1.1 and p.opus_kbps in (16, 24, 32)
+    noisy = add_noise(tone(1.0), 20.0, rng)
+    assert noisy.shape == tone(1.0).shape and np.abs(noisy).max() <= 1.0
+    out = tmp_path / "a.ogg"
+    encode_opus(tone(3.0), SR, out, kbps=16, speed=1.1)
+    assert 2.5 < probe_duration(out) < 3.0

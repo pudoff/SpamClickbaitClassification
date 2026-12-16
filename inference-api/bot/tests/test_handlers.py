@@ -1,3 +1,5 @@
+"""Проверки диспетчера Telegram и HTTP-обмена бота без внешних сервисов."""
+
 from io import BytesIO
 from unittest import IsolatedAsyncioTestCase
 
@@ -115,14 +117,17 @@ class HandlerTests(IsolatedAsyncioTestCase):
 
     async def test_voice_audio_and_document_send_multipart(self):
         cases = [
-            {"voice": media("audio", duration=5)},
-            {"audio": media("audio", duration=5)},
-            {"document": media("audio", file_name="Голос.M4A")},
+            ({"voice": media("audio", duration=5)}, b"own"),
+            ({"audio": media("audio", duration=5)}, b"file"),
+            ({"document": media("audio", file_name="Голос.M4A")}, b"file"),
         ]
-        for fields in cases:
+        for fields, source in cases:
             with self.subTest(fields=fields):
                 reply = await self.send(**fields)
-                self.assertEqual(self.api_calls[-1], ("/v1/classifications", {"audio": AUDIO_CONTENT}))
+                self.assertEqual(
+                    self.api_calls[-1],
+                    ("/v1/classifications", {"audio": AUDIO_CONTENT, "source_kind": source}),
+                )
                 self.assertIn("Расшифровка", reply.text)
                 self.assertIn(MESSAGE_TEXT, reply.text)
         self.assertEqual(self.bot.downloads, ["audio"] * 3)

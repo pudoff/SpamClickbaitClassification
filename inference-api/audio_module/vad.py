@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import numpy as np
-import torch
-from silero_vad import get_speech_timestamps, load_silero_vad
 
 from .schemas import ASRConfig
 
@@ -26,10 +24,15 @@ def merge_segments(ts: list[tuple[float, float]], max_len: float = 20.0) -> list
 
 class SileroVAD:
     def __init__(self, cfg: ASRConfig | None = None):
+        from silero_vad import load_silero_vad  # lazy: тяжёлый импорт
+
         self.cfg = cfg or ASRConfig()
         self.model = load_silero_vad()
 
     def detect(self, wave: np.ndarray) -> list[tuple[float, float]]:
+        import torch
+        from silero_vad import get_speech_timestamps
+
         c = self.cfg
         ts = get_speech_timestamps(
             torch.from_numpy(wave),

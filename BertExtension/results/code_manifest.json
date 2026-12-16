@@ -1,0 +1,90 @@
+{
+  "bert_finetuning_extension.ipynb": {
+    "sha256": "d3560f70f79ee9bb88debdd7e1a8fb1e5f09f75fa40182e2b25d90a6370c37c4",
+    "bytes": 5933
+  },
+  "bert_utils.py": {
+    "sha256": "00eb63c135deec921e3c54324908f8a77a9259c6ef532bdb4f37ba5a0c0ad710",
+    "bytes": 1663
+  },
+  "build_ensembles.py": {
+    "sha256": "bf367b60f5d2309d1430e3b209765efd4129ffaaaaf15727d0158abe514f5ca7",
+    "bytes": 5021
+  },
+  "config.py": {
+    "sha256": "d866a85f705ef021d84534e59852e6c20c9cf2b000fd0c4db36ab30b9708e41e",
+    "bytes": 2204
+  },
+  "create_notebook.py": {
+    "sha256": "66d843106936d7061f7ef16eab0fc29788e115a46d6564be51d2e206b9eada66",
+    "bytes": 4555
+  },
+  "evaluate.py": {
+    "sha256": "f4c233174daff4eebe251ed8ff848adb6d05de2cf33c2c63d1a38d5c31da716e",
+    "bytes": 26732
+  },
+  "LEGACY_REVIEW.md": {
+    "sha256": "caae8596911dbac479c46f668254090b1fe1f80872064f80840cf6c4d81bf3da",
+    "bytes": 4180
+  },
+  "metrics.py": {
+    "sha256": "f3e954e7a2b5e570464dea6b8f1e0c8c50c7f3427550b1e610e332a5682be0af",
+    "bytes": 2468
+  },
+  "models.py": {
+    "sha256": "0983fd130ea5b6f850d914b5d1fd841f735b9e84b7ac5ebbd940a5d132d1a036",
+    "bytes": 4681
+  },
+  "NEW_FILES.md": {
+    "sha256": "e109f79cea227f3d8d374477dc739799cfcaae933faf08f72857f1f8b857a458",
+    "bytes": 3442
+  },
+  "predict.py": {
+    "sha256": "b353d6216e6c4bc80b89c980bbe65aa9ba92e74864b7c82fbddb74cf92746e36",
+    "bytes": 5280
+  },
+  "prepare_data.py": {
+    "sha256": "97ef9df4c08913720fb6c261f9be76a57a06fcfaa640070c665b54914295d55b",
+    "bytes": 6469
+  },
+  "README.md": {
+    "sha256": "cfdee6a34bd28507a81995a82b0a87d39d4b4a52ceda0e6a25d893b1aea99418",
+    "bytes": 5245
+  },
+  "REPORT.md": {
+    "sha256": "27c4d2e707ddcc96fd944f476c153b7a10eb3acd7a599801d947e7101dc5484f",
+    "bytes": 16764
+  },
+  "requirements.txt": {
+    "sha256": "9772030aa4792d291d5e5ae4cdaecfe6437fafd2de38bcacf26ffde470ef762f",
+    "bytes": 273
+  },
+  "smoke_hf.py": {
+    "sha256": "1c39e029de7d163b9061ca4ae4b0cf31a61e293906d0c243b9d1c382686db71a",
+    "bytes": 1885
+  },
+  "test_extension.py": {
+    "sha256": "a1d437018b1d84fdf9afafaaa35c85db4c8181935fdb000bce5e16b509941fc5",
+    "bytes": 2926
+  },
+  "train_bert_hf.py": {
+    "sha256": "5b430d14dabb044d6ee4dcb8a83b12f9fc52c9ba7a989240929076e60ad2b62d",
+    "bytes": 8010
+  },
+  "train_bert_manual.py": {
+    "sha256": "3ccaf275de0c18379ca69d7d3c3c5422c349eb1e9744724a049906a43d6dee2d",
+    "bytes": 7100
+  },
+  "train_classical.py": {
+    "sha256": "a8d572295a87ac62617ce45efd2043c2c2afab7e53a6291707e96802e2b54c2a",
+    "bytes": 3803
+  },
+  "train_neural.py": {
+    "sha256": "b0355d938c0f464a5f7e24f62b8186c1cbab1b2bb2945c0f46756d5729b130ed",
+    "bytes": 15153
+  },
+  "validate.py": {
+    "sha256": "079e75e939f60fa7e089bea95f93319ab38661baa1d522dc50256d581e9fff97",
+    "bytes": 7256
+  }
+}

@@ -1,14 +1,14 @@
-"""FastAPI-приложение: /predict, /healthcheck, /model-info. Swagger UI — /docs."""
+"""Классификация текста и аудио, распознавание речи. Swagger UI — /docs."""
 
 import logging
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from threading import Lock
 from time import perf_counter
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, FastAPI, Header, HTTPException, Request, Response, UploadFile, status
+from fastapi import APIRouter, FastAPI, Form, Header, HTTPException, Request, Response, UploadFile, status
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.audio import AudioUploadRoute, load_stt, transcribe
@@ -21,9 +21,11 @@ from app.schemas import (
     AudioModels,
     HealthResponse,
     ModelInfo,
+    Policy,
     PredictRequest,
     PredictResponse,
     Scores,
+    TranscriptionResponse,
 )
 
 configure_logging()
@@ -73,9 +75,10 @@ def build_model_info(model: LoadedModel, settings: Settings) -> ModelInfo:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
 
-    def classify(body: PredictRequest, model: LoadedModel) -> PredictResponse:
+    def classify(body: PredictRequest, model: LoadedModel, policy: Policy | None = None) -> PredictResponse:
         scores = model.predict_proba(body.text)
-        decision = decide(scores, settings.tau, settings.tau_spam, body.threshold)
+        tau, tau_spam = (policy.tau, policy.tau_spam) if policy else (settings.tau, settings.tau_spam)
+        decision = decide(scores, tau, tau_spam, body.threshold)
         return PredictResponse(**asdict(decision), scores=Scores(**scores), model_version=model.model_version)
 
     @asynccontextmanager
@@ -122,13 +125,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Инференс модели: JSON на входе, предсказание на выходе."""
         return classify(body, get_model(request))
 
+    @audio.post("/v1/transcriptions", tags=["audio"], responses=AUDIO_ERRORS)
+    def transcriptions(audio: UploadFile, request: Request) -> TranscriptionResponse:
+        """Распознать русскую речь из файла без классификации."""
+        return transcribe(audio, request)
+
     @audio.post("/v1/classifications", tags=["audio"], responses=AUDIO_ERRORS)
     def classifications(
         audio: UploadFile,
         request: Request,
         response: Response,
+        source_kind: Annotated[Literal["own", "forwarded", "record", "file"] | None, Form()] = None,
         x_request_id: Annotated[str | None, Header(max_length=128, pattern=r"^[a-zA-Z0-9._:-]+$")] = None,
     ) -> AudioClassificationResponse:
+        """Распознать речь и передать расшифровку существующему классификатору."""
         started = perf_counter()
         model = get_model(request)
         speech = transcribe(audio, request)
@@ -136,7 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         prediction = None
         if speech.transcript is not None:
             classify_started = perf_counter()
-            prediction = classify(PredictRequest(text=speech.transcript), model)
+            prediction = classify(PredictRequest(text=speech.transcript), model, model.voice_policy)
             timings["classify"] = int((perf_counter() - classify_started) * 1000)
         timings["total"] = int((perf_counter() - started) * 1000)
         request_id = x_request_id or uuid4().hex

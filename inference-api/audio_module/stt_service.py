@@ -1,23 +1,16 @@
 from __future__ import annotations
 
 import json
-import sys
 import tempfile
 import time
 from pathlib import Path
 from typing import Protocol
 
 import numpy as np
-import torch
-from faster_whisper import WhisperModel
-from gigaam import GigaAMASR
-from huggingface_hub import snapshot_download
-from omegaconf import OmegaConf
 
 from . import schemas as S
 from .audio_io import check_audio_format, decode_audio, write_wav
-from .lid import LanguageDetector
-from .vad import SileroVAD, merge_segments
+from .vad import merge_segments
 
 
 class ASRBackend(Protocol):
@@ -28,7 +21,13 @@ class ASRBackend(Protocol):
 
 class GigaAMBackend:
     def __init__(self, device: str | None = None):
+        import torch
+        from gigaam import GigaAMASR
+        from huggingface_hub import snapshot_download
+        from omegaconf import OmegaConf
+
         device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        # Веса и конфигурация опубликованы авторами. Архитектуру берём из закреплённого пакета GigaAM.
         folder = Path(
             snapshot_download(
                 "ai-sage/GigaAM-v3",
@@ -54,6 +53,9 @@ class GigaAMBackend:
 
 class WhisperBackend:
     def __init__(self, model_size: str = "large-v3-turbo", device: str | None = None):
+        import torch
+        from faster_whisper import WhisperModel
+
         device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.model = WhisperModel(model_size, device=device, compute_type="float16" if device == "cuda" else "int8")
         self.name = f"faster-whisper-{model_size}"
@@ -86,9 +88,13 @@ class STTService:
         self.cfg = cfg or S.ASRConfig()
         self.backend = build_backend(backend) if isinstance(backend, str) else backend
         if vad is None:
+            from .vad import SileroVAD
+
             vad = SileroVAD(self.cfg)
         self.vad = vad
         if lid is None and use_lid:
+            from .lid import LanguageDetector
+
             lid = LanguageDetector()
         self.lid = lid
 
@@ -173,6 +179,9 @@ class STTService:
 
 
 if __name__ == "__main__":
+    import json
+    import sys
+
     if len(sys.argv) < 2:
         sys.exit("usage: python -m audio_module.stt_service <audio> [gigaam|whisper]")
     svc = STTService(sys.argv[2] if len(sys.argv) > 2 else "gigaam")

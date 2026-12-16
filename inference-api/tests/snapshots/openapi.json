@@ -49,12 +49,57 @@
         }
       }
     },
+    "/v1/transcriptions": {
+      "post": {
+        "tags": [
+          "audio"
+        ],
+        "summary": "Transcriptions",
+        "description": "Распознать русскую речь из файла без классификации.",
+        "operationId": "transcriptions_v1_transcriptions_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcriptions_v1_transcriptions_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptionResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Файл больше 20 МиБ"
+          },
+          "415": {
+            "description": "Неподдерживаемый формат или кодек"
+          },
+          "422": {
+            "description": "Файл не декодируется, длиннее 300 с или запрос не прошёл валидацию"
+          },
+          "503": {
+            "description": "Модель недоступна или распознавание занято"
+          }
+        }
+      }
+    },
     "/v1/classifications": {
       "post": {
         "tags": [
           "audio"
         ],
         "summary": "Classifications",
+        "description": "Распознать речь и передать расшифровку существующему классификатору.",
         "operationId": "classifications_v1_classifications_post",
         "parameters": [
           {
@@ -329,6 +374,23 @@
             "type": "string",
             "contentMediaType": "application/octet-stream",
             "title": "Audio"
+          },
+          "source_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "own",
+                  "forwarded",
+                  "record",
+                  "file"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Kind"
           }
         },
         "type": "object",
@@ -336,6 +398,20 @@
           "audio"
         ],
         "title": "Body_classifications_v1_classifications_post"
+      },
+      "Body_transcriptions_v1_transcriptions_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_transcriptions_v1_transcriptions_post"
       },
       "HTTPValidationError": {
         "properties": {
@@ -732,6 +808,92 @@
         ],
         "title": "Scores",
         "description": "Вероятности классов; сумма равна 1 с точностью до округления."
+      },
+      "TranscriptionResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "transcribed",
+              "not_classified"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_speech",
+                  "speech_too_short",
+                  "unsupported_language"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "detected_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detected Language"
+          },
+          "audio_duration_s": {
+            "type": "number",
+            "title": "Audio Duration S"
+          },
+          "speech_duration_s": {
+            "type": "number",
+            "title": "Speech Duration S"
+          },
+          "transcript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcript"
+          },
+          "asr_model": {
+            "type": "string",
+            "title": "Asr Model"
+          },
+          "lid_model": {
+            "type": "string",
+            "title": "Lid Model"
+          },
+          "timings_ms": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Timings Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "reason",
+          "detected_language",
+          "audio_duration_s",
+          "speech_duration_s",
+          "transcript",
+          "asr_model",
+          "lid_model",
+          "timings_ms"
+        ],
+        "title": "TranscriptionResponse"
       },
       "ValidationError": {
         "properties": {

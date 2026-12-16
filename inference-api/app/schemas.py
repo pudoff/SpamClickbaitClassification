@@ -74,6 +74,18 @@ class HealthResponse(BaseModel):
     detail: str | None = None
 
 
+class TranscriptionResponse(BaseModel):
+    status: Literal["transcribed", "not_classified"]
+    reason: Literal["no_speech", "speech_too_short", "unsupported_language"] | None
+    detected_language: str | None
+    audio_duration_s: float
+    speech_duration_s: float
+    transcript: str | None
+    asr_model: str
+    lid_model: str
+    timings_ms: dict[str, int]
+
+
 class AudioModels(BaseModel):
     asr_model: str
     lid_model: str

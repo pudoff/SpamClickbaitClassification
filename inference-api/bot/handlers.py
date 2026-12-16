@@ -1,3 +1,5 @@
+"""Приём сообщений Telegram, запрос в inference-api и ответ в чате."""
+
 from io import BytesIO
 from pathlib import PurePath
 
@@ -10,7 +12,7 @@ from aiohttp import ClientError, ClientSession, FormData
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 MAX_AUDIO_SECONDS = 300
 MAX_TEXT_LENGTH = 20_000
-MAX_TEXT_BYTES = MAX_TEXT_LENGTH * 4 + 3  # UTF-8 и необязательный BOM
+MAX_TEXT_BYTES = MAX_TEXT_LENGTH * 4 + 3  # UTF-8 и необязательный BOM.
 AUDIO_SUFFIXES = {".ogg", ".opus", ".m4a", ".mp3", ".wav"}
 HELP = (
     "Отправьте одно из четырёх:\n"
@@ -144,6 +146,8 @@ async def check_file(
     else:
         form = FormData()
         form.add_field("audio", data, filename="audio", content_type="application/octet-stream")
+        source = "forwarded" if message.forward_origin else "own" if isinstance(media, Voice) else "file"
+        form.add_field("source_kind", source)
         await check_message(message, api, audio=form)
 
 
