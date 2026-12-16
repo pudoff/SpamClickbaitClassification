@@ -1,0 +1,7 @@
+{
+  "best_checkpoint": "E:\\KimiData\\kimi\\tasks\\2026-12-11\\18-22-42-7efcf024\\BertExtension\\artifacts\\models\\bert_hf\\checkpoints\\checkpoint-19502",
+  "last_epoch": 2.0,
+  "global_step": 19502,
+  "best_epoch": 2.0,
+  "best_metric": 0.8583047179344371
+}

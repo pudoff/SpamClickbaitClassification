@@ -1,0 +1,142 @@
+{
+  "model_id": "bert_hf",
+  "title": "RuBERT-tiny2 Hugging Face Trainer",
+  "family": "transformer_hf",
+  "base_model": "cointegrated/rubert-tiny2",
+  "max_length": 128,
+  "batch_size": 32,
+  "learning_rate": 3e-05,
+  "optimizer": "AdamW (Trainer)",
+  "epochs_max": 2,
+  "best_checkpoint": "E:\\KimiData\\kimi\\tasks\\2026-12-11\\18-22-42-7efcf024\\BertExtension\\artifacts\\models\\bert_hf\\checkpoints\\checkpoint-19502",
+  "best_epoch": 2.0,
+  "last_epoch": 2.0,
+  "selection_metric": "dev macro-F1; load_best_model_at_end=True",
+  "trainable_parameters": 29194707,
+  "fine_tuned_parameters": "Весь BertModel, включая pooler, и стандартная классификационная голова BertForSequenceClassification.",
+  "split_id": "8fcc58bc420af8aed5a8d3b514aafc8bcb6c70188ab60b0a97e8fc16cd563acd",
+  "fit_seconds": 16736.149062700002,
+  "val_metrics": {
+    "n": 34521,
+    "accuracy": 0.8926450566321948,
+    "macro_f1": 0.8583047179344371,
+    "weighted_f1": 0.8901817519942957,
+    "pr_auc_macro_ovr": 0.926105853536145,
+    "roc_auc_macro_ovr": 0.9675422591184485,
+    "pr_auc_per_class": {
+      "0": 0.9704221057678741,
+      "1": 0.9849807419401092,
+      "2": 0.8229147129004518
+    },
+    "roc_auc_per_class": {
+      "0": 0.956516704715731,
+      "1": 0.9947958568163445,
+      "2": 0.9513142158232698
+    },
+    "confusion_matrix": [
+      [
+        20017,
+        356,
+        939
+      ],
+      [
+        491,
+        7148,
+        52
+      ],
+      [
+        1847,
+        21,
+        3650
+      ]
+    ],
+    "per_class": {
+      "Обычное": {
+        "precision": 0.8954148959964214,
+        "recall": 0.9392361111111112,
+        "f1": 0.9168021618155586,
+        "support": 21312,
+        "pr_auc": 0.9704221057678741,
+        "roc_auc": 0.956516704715731
+      },
+      "Спам": {
+        "precision": 0.9499003322259136,
+        "recall": 0.9293979976596022,
+        "f1": 0.9395373291272345,
+        "support": 7691,
+        "pr_auc": 0.9849807419401092,
+        "roc_auc": 0.9947958568163445
+      },
+      "Кликбейт": {
+        "precision": 0.786468433527257,
+        "recall": 0.6614715476621964,
+        "f1": 0.7185746628605177,
+        "support": 5518,
+        "pr_auc": 0.8229147129004518,
+        "roc_auc": 0.9513142158232698
+      }
+    }
+  },
+  "test_metrics": {
+    "n": 86830,
+    "accuracy": 0.8904410917885524,
+    "macro_f1": 0.8559316719334342,
+    "weighted_f1": 0.8878847060268381,
+    "pr_auc_macro_ovr": 0.9275743932307084,
+    "roc_auc_macro_ovr": 0.9677644359320787,
+    "pr_auc_per_class": {
+      "0": 0.9703200585713934,
+      "1": 0.9842216478293857,
+      "2": 0.8281814732913463
+    },
+    "roc_auc_per_class": {
+      "0": 0.9558078474072593,
+      "1": 0.9947137544370954,
+      "2": 0.9527717059518813
+    },
+    "confusion_matrix": [
+      [
+        50341,
+        993,
+        2340
+      ],
+      [
+        1346,
+        17839,
+        99
+      ],
+      [
+        4684,
+        51,
+        9137
+      ]
+    ],
+    "per_class": {
+      "Обычное": {
+        "precision": 0.893030104131557,
+        "recall": 0.9379028952565488,
+        "f1": 0.9149166250170385,
+        "support": 53674,
+        "pr_auc": 0.9703200585713934,
+        "roc_auc": 0.9558078474072593
+      },
+      "Спам": {
+        "precision": 0.9447121749721972,
+        "recall": 0.9250674133997097,
+        "f1": 0.9347865957502555,
+        "support": 19284,
+        "pr_auc": 0.9842216478293857,
+        "roc_auc": 0.9947137544370954
+      },
+      "Кликбейт": {
+        "precision": 0.7893054595715273,
+        "recall": 0.6586649365628604,
+        "f1": 0.7180917950330085,
+        "support": 13872,
+        "pr_auc": 0.8281814732913463,
+        "roc_auc": 0.9527717059518813
+      }
+    }
+  },
+  "inference": "pipeline('text-classification', model=final_dir, tokenizer=final_dir)"
+}
