@@ -231,3 +231,19 @@ poetry run python -m pytest -q Datasets/scripts/test_dataset_filtering.py Datase
 | [TTS-обогащение, калибровка и проверка на голосовых](inference-api/audio_module/README.md#5-эксперимент-на-голосовых) | Piper → GigaAM проверен на 36 синтетических записях. Для итоговой оценки нужны `voice-calib` и `voice-holdout` |
 
 Важно: метрики модели на `df.csv` **завышены** (классы взяты из разных источников, сплит случайный; ревью, R-36). Итоговое качество проверяется на реальных голосовых (концепт v2, `05-mlops-and-validation.md`).
+
+### Полная локальная проверка без Docker
+
+Для API и тестов бота установите `inference-api/requirements-dev.txt`; для демонстрационного
+ноутбука дополнительно установите `FinalProject/requirements-demo.txt` в ту же `.venv` Python 3.12.
+`ffmpeg` и `ffprobe` должны находиться в PATH либо в `.venv/Scripts`.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r inference-api/requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -r FinalProject/requirements-demo.txt
+.\.venv\Scripts\python.exe tools/test_local.py
+```
+
+Скрипт добавляет `.venv/Scripts` в PATH только на время тестов; системные настройки не меняет.
+Проверки используют тестовые модели и фиктивные обновления Telegram: токен и веса ASR не нужны.
+Для запуска распознавания с настоящими моделями используйте зависимости группы `speech` и инструкции API.
