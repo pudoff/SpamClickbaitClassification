@@ -13,6 +13,7 @@ from audio_module.schemas import ASRResult
 
 TRANSCRIPT = "Буду через десять минут, возьми хлеба"
 UPLOAD = {"audio": ("проверка.ogg", b"test audio")}
+AUDIO_ENDPOINTS = ("/v1/transcriptions", "/v1/classifications")
 
 
 @pytest.fixture
@@ -79,6 +80,7 @@ def test_audio_without_recognizable_speech_has_no_label(audio_client, reason):
     assert all(body[key] is None for key in ("transcript", "label", "scores", "confidence"))
 
 
+@pytest.mark.parametrize("endpoint", AUDIO_ENDPOINTS)
 @pytest.mark.parametrize(
     ("error", "status", "code"),
     [
@@ -88,24 +90,25 @@ def test_audio_without_recognizable_speech_has_no_label(audio_client, reason):
         (RuntimeError, 503, "asr_unavailable"),
     ],
 )
-def test_audio_error_removes_temporary_file(audio_client, error, status, code):
+def test_audio_error_removes_temporary_file(audio_client, endpoint, error, status, code):
     client, asr = audio_client
     asr.transcribe.side_effect = error
-    response = client.post("/v1/transcriptions", files=UPLOAD)
+    response = client.post(endpoint, files=UPLOAD)
     assert response.status_code == status
     assert response.json() == {"detail": code}
     assert not asr.transcribe.call_args.args[0].exists()
 
 
-def test_audio_upload_size_checked_before_asr(audio_client, monkeypatch):
+@pytest.mark.parametrize("endpoint", AUDIO_ENDPOINTS)
+def test_audio_upload_size_checked_before_asr(audio_client, monkeypatch, endpoint):
     client, asr = audio_client
     monkeypatch.setattr("app.audio.MAX_AUDIO_BYTES", 5)
-    response = client.post("/v1/transcriptions", files=UPLOAD)
+    response = client.post(endpoint, files=UPLOAD)
     assert response.status_code == 413
     asr.transcribe.assert_not_called()
 
 
-@pytest.mark.parametrize("endpoint", ["/v1/transcriptions", "/v1/classifications"])
+@pytest.mark.parametrize("endpoint", AUDIO_ENDPOINTS)
 def test_oversized_content_length_is_rejected_before_body_is_read(audio_client, monkeypatch, endpoint):
     client, asr = audio_client
     monkeypatch.setattr("app.audio.MAX_AUDIO_BYTES", 10)
@@ -121,7 +124,8 @@ def test_oversized_content_length_is_rejected_before_body_is_read(audio_client, 
     asr.transcribe.assert_not_called()
 
 
-def test_multipart_body_without_content_length_is_also_limited(audio_client, monkeypatch):
+@pytest.mark.parametrize("endpoint", AUDIO_ENDPOINTS)
+def test_multipart_body_without_content_length_is_also_limited(audio_client, monkeypatch, endpoint):
     client, asr = audio_client
     monkeypatch.setattr("app.audio.MAX_AUDIO_BYTES", 32)
     monkeypatch.setattr("app.audio.MAX_MULTIPART_OVERHEAD", 128)
@@ -132,9 +136,7 @@ def test_multipart_body_without_content_length_is_also_limited(audio_client, mon
             b"\r\n--limit--\r\n",
         ]
     )
-    result = client.post(
-        "/v1/classifications", headers={"Content-Type": "multipart/form-data; boundary=limit"}, content=parts
-    )
+    result = client.post(endpoint, headers={"Content-Type": "multipart/form-data; boundary=limit"}, content=parts)
     assert "content-length" not in result.request.headers
     assert result.status_code == 413
     assert result.json() == {"detail": "payload_too_large"}
@@ -146,7 +148,7 @@ def test_asr_startup_failure_keeps_text_available(audio_settings, monkeypatch):
     with TestClient(create_app(audio_settings)) as client:
         assert client.get("/healthcheck").status_code == 200
         assert client.post("/predict", json={"text": TRANSCRIPT}).status_code == 200
-        for endpoint in ("/v1/transcriptions", "/v1/classifications"):
+        for endpoint in AUDIO_ENDPOINTS:
             response = client.post(endpoint, files=UPLOAD)
             assert response.status_code == 503
             assert response.json() == {"detail": "asr_unavailable"}
@@ -162,10 +164,11 @@ def test_transcription_available_without_classifier(audio_settings, tmp_path, mo
         assert client.post("/v1/transcriptions", files=UPLOAD).json()["transcript"] == TRANSCRIPT
 
 
-def test_next_audio_request_runs_after_asr_failure(audio_client):
+@pytest.mark.parametrize("endpoint", AUDIO_ENDPOINTS)
+def test_next_audio_request_runs_after_asr_failure(audio_client, endpoint):
     client, asr = audio_client
     asr.transcribe.side_effect = [RuntimeError("сбой ASR"), ASRResult("ok", None, TRANSCRIPT, "ru")]
-    assert client.post("/v1/transcriptions", files=UPLOAD).status_code == 503
-    response = client.post("/v1/transcriptions", files=UPLOAD)
+    assert client.post(endpoint, files=UPLOAD).status_code == 503
+    response = client.post(endpoint, files=UPLOAD)
     assert response.status_code == 200
     assert response.json()["transcript"] == TRANSCRIPT
