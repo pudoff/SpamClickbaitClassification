@@ -98,9 +98,10 @@ docker compose down                                    # остановить
 
 ### Демо в Telegram
 
-Скопируйте `.env.example` в `.env`, заполните `TELEGRAM_BOT_TOKEN` токеном
-от BotFather и проверьте `MODEL_FILE`. Если используется локальный комплект
-TF-IDF/LR из `inference-api/models/`, задайте `MODEL_FILE=model.joblib`.
+Скопируйте `.env.example` в `.env` и укажите в `TELEGRAM_BOT_TOKEN` токен,
+полученный командой `/newbot` у [BotFather](https://t.me/BotFather).
+Compose передаёт токен только контейнеру `bot`. Для локального комплекта
+TF-IDF/LR из `inference-api/models/` задайте `MODEL_FILE=model.joblib`.
 
 ```powershell
 docker compose --profile telegram up -d --build
