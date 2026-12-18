@@ -18,7 +18,7 @@ services:
     <<: *inference-image
     # Передаём только настройки API. В общем .env хранится и токен бота.
     environment:
-      MODEL_PATH: /models/${MODEL_FILE:-ensemble/manifest.json}
+      MODEL_PATH: /models/${MODEL_FILE:-ensemble_extended/manifest.json}
       MODEL_META_PATH:
       TORCH_NUM_THREADS: ${TORCH_NUM_THREADS-2}
       TAU: ${TAU-0.55}

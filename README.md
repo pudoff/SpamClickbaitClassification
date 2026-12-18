@@ -9,6 +9,7 @@
 ```
 ├── README.md                      ← этот файл: запуск, структура, статус
 ├── MODEL_CARD.md                  ← карточка модели rnn-cnn-lr: метрики, ограничения, риски
+├── BertExtension/                 ← обучение RuBERT-tiny2 и выбор ensemble_extended по dev
 ├── compose.yaml                   ← API с ASR, trainer (train) и Telegram-бот (telegram)
 ├── .env.example                   ← шаблон настроек (порт, модель, пороги, конфиг LR) → скопировать в .env
 ├── pyproject.toml, poetry.lock    ← Poetry (venv в .venv), настройки ruff и pytest
@@ -19,6 +20,8 @@
 │   │                              ←   artifacts.py (sha256, загрузка LR) · config.py · logs.py · text.py
 │   ├── training/train.py          ←   отдельная LR из df.csv → models/model.joblib + model_meta.json
 │   ├── training/export_ensemble.py ←  экспорт готового ансамбля → models/ensemble/manifest.json
+│   ├── training/export_bert_ensemble.py ← выпуск основной модели → models/ensemble_extended/
+│   ├── training/verify_bert_ensemble.py ← сверка с сохранёнными предсказаниями BertExtension
 │   ├── training/data.py, metrics.py ← чтение df.csv и метрики, общие для обоих скриптов
 │   ├── tests/                     ←   тесты на игрушечных моделях; снимки контракта в tests/snapshots/
 │   ├── notebooks/                 ←   запуск из Jupyter/Colab (uvicorn в фоне)
@@ -55,7 +58,9 @@ cp .env.example .env         # порт, модель, пороги; помен�
 
 ### 2. Модель
 
-Сервис по умолчанию грузит **ансамбль** из `inference-api/models/ensemble/` (`manifest.json`, `rnn.pt`, `char.pt`, `lr.joblib`, `vocab.json`). В Git его нет: возьмите каталог у команды или выполните экспорт по [инструкции сервиса](inference-api/README.md#1-подготовить-комплект-ансамбля).
+По умолчанию API и Telegram-бот используют **`ensemble_extended`**. Две дообученные RuBERT-tiny2, TF-IDF/LR и char-CNN голосуют с весами 0.4, 0.2, 0.3 и 0.1 соответственно. Веса выбраны по dev. В сохранённом эксперименте на 86 830 тестовых текстах macro-F1 составил **0.8648**, accuracy — **89.64%**. Качество на голосовых требует отдельной оценки.
+
+Скопируйте готовый каталог `inference-api/models/ensemble_extended/` целиком или [соберите его из артефактов BertExtension](inference-api/README.md#1-подготовить-комплект-ансамбля). Веса исключены из Git. Для Compose в существующем `.env` задайте `MODEL_FILE=ensemble_extended/manifest.json`. Значение `ensemble/manifest.json` явно выбирает прежний RNN/CNN/LR. После обновления кода пересоберите образ. Фактический выбор проверьте через `GET /model-info`.
 
 Если комплекта нет, можно запустить сервис на отдельной LR (TF-IDF + LogisticRegression). Обучите её тренером, затем в `.env` укажите `MODEL_FILE=model.joblib`:
 
@@ -67,7 +72,7 @@ docker compose --profile train run --rm trainer python -m training.train --data=
 
 Результат exp4 (24.10.2026, sklearn 1.8.0): accuracy **0.8326**, macro-F1 **0.8038** на случайном отложенном сплите (метрики завышены, см. ниже). LR, обученная другой версией scikit-learn (не 1.8.0, как в образе), работает ненадёжно: переобучите её тренером.
 
-Нормализация текста версионируется: тренер обучает на `clean-text-v2` (ссылки маскируются в любом регистре) и пишет версию в `model_meta.json` → `config.normalizer`; сервис применяет к запросам ту же версию. Выпущенный ансамбль и старые LR без этой записи работают на прежней `notebook-clean-text-v1`.
+В `ensemble_extended` обе RuBERT получают исходный текст, а LR и char-CNN используют `notebook-clean-text-v1`. Эту же версию применяют прежний ансамбль и старые LR без записи `config.normalizer`. Тренер отдельной LR по умолчанию использует `clean-text-v2`.
 
 ### 3. Запуск API
 
@@ -184,9 +189,9 @@ cd inference-api
 версии некоторых инструментов и транзитивных пакетов могут отличаться от Poetry.
 
 В обоих вариантах Swagger доступен на **http://127.0.0.1:8000/docs**, остановка —
-`Ctrl+C`. Для предсказаний нужен комплект в `inference-api/models/ensemble/`;
+`Ctrl+C`. Для предсказаний нужен комплект в `inference-api/models/ensemble_extended/`;
 без него сервер работает, но возвращает 503 при обращении к модели.
-Локальный запуск читает `MODEL_PATH` (по умолчанию `models/ensemble/manifest.json`
+Локальный запуск читает `MODEL_PATH` (по умолчанию `models/ensemble_extended/manifest.json`
 относительно `inference-api`), а `MODEL_FILE` из `.env` используется Compose.
 Если Docker API уже занимает порт 8000, остановите его командой
 `docker compose stop inference-api` из корня или укажите локальному uvicorn `--port 8001`.
@@ -222,7 +227,7 @@ poetry run python -m pytest -q Datasets/scripts/test_dataset_filtering.py Datase
 | Концепт и архитектура v2 после перекрёстного ревью | ✅ готово, ждёт согласования командой |
 | Текстовый датасет `df.csv` (Git LFS, ~380 МБ: 642 тыс. строк, после удаления дублей 456 тыс.) | ✅ последняя версия от 07.10.2026 |
 | «Модель 2»: TF-IDF word+char → LogisticRegression, эксперименты в MLflow | ✅ ноутбук; переобучена тренером на sklearn 1.8.0 (exp4, нормализация v2); pytest-проверки `Datasets/outputs/test_model.py` запускаются на артефактах тренера |
-| Сервис инференса `inference-api` (FastAPI, Swagger, pydantic-валидация) | ✅ RNN/CNN из второго ноутбука + сохранённая лучшая LR из первого; веса заново по dev; фактические метрики и состав через `/model-info` |
+| Сервис инференса `inference-api` (FastAPI, Swagger, pydantic-валидация) | ✅ Основной ансамбль `ensemble_extended` с двумя RuBERT. Сохранены RNN/CNN/LR и отдельная LR. Состав и метрики доступны через `/model-info` |
 | Воспроизводимое обучение в контейнере (`trainer`) | ✅ конфигурации из ноутбука: baseline, exp1–exp5 |
 | Рефакторинг `inference-api` без изменения поведения | ✅ общие модули (`labels`, `artifacts`, `logs`, `training/data`, `metrics`), экспорт по шагам; снимки контракта и вероятностей в тестах |
 | Исправления после рефакторинга | ✅ маскирование ссылок КАПСОМ (`clean-text-v2`), `httpx2` для TestClient, загрузка моделей через joblib, `.gitignore`/`.dockerignore` |

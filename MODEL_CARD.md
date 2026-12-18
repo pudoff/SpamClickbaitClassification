@@ -1,5 +1,7 @@
 # Model Card: SpamClickbaitClassification
 
+> Эта карточка описывает предыдущий выпуск `rnn-cnn-lr`. С 17.12.2026 по умолчанию API загружает [ensemble_extended с двумя RuBERT](inference-api/README.md#1-подготовить-комплект-ансамбля). Метрики и ограничения эксперимента приведены в [отчёте BertExtension](BertExtension/REPORT.md). Проверить запущенную версию можно через `GET /model-info`.
+
 **Модель:**  `rnn-cnn-lr`  
 **Владелец:** учебная команда «Великолепная четвёрка»; PM/QA — владелец репозитория.  
 **Репозиторий:** [pudoff/SpamClickbaitClassification](https://github.com/pudoff/SpamClickbaitClassification).  

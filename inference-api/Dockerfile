@@ -59,7 +59,7 @@ COPY inference-api/pyproject.toml ./
 
 USER appuser
 
-ENV MODEL_PATH=/models/ensemble/manifest.json
+ENV MODEL_PATH=/models/ensemble_extended/manifest.json
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \

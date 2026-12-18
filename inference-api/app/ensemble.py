@@ -66,13 +66,10 @@ def build_vocabularies(texts, encoding=DEFAULT_ENCODING):
     return vocab, char_vocab
 
 
-def encode_texts(texts, vocab, char_vocab, encoding=DEFAULT_ENCODING):
-    word_ids = np.zeros((len(texts), encoding.max_len), dtype=np.int64)
+def encode_chars(texts, char_vocab, encoding=DEFAULT_ENCODING, *, cyr=CYR):
     char_ids = np.zeros((len(texts), encoding.max_chars), dtype=np.int64)
     surf = np.zeros((len(texts), N_SURF), dtype=np.float32)
     for i, text in enumerate(texts):
-        tokens = word_ngrams(text)[: encoding.max_len]
-        word_ids[i, : len(tokens)] = [vocab.get(token, 1) for token in tokens]
         chars = text[: encoding.max_chars]
         char_ids[i, : len(chars)] = [char_vocab.get(char, 1) for char in chars]
         nchar = max(len(text), 1)
@@ -85,7 +82,7 @@ def encode_texts(texts, vocab, char_vocab, encoding=DEFAULT_ENCODING):
             np.log1p(len(words)),
             np.mean(lengths),
             max(lengths),
-            sum(char in CYR for char in letters) / nl,
+            sum(char in cyr for char in letters) / nl,
             sum(char.isascii() and char.isalpha() for char in letters) / nl,
             sum(char.isdigit() for char in text) / nchar,
             sum(char.isupper() for char in letters) / nl,
@@ -94,6 +91,15 @@ def encode_texts(texts, vocab, char_vocab, encoding=DEFAULT_ENCODING):
             np.log1p(text.count(" ")),
             text.count("!"),
         ]
+    return char_ids, surf
+
+
+def encode_texts(texts, vocab, char_vocab, encoding=DEFAULT_ENCODING):
+    word_ids = np.zeros((len(texts), encoding.max_len), dtype=np.int64)
+    for i, text in enumerate(texts):
+        tokens = word_ngrams(text)[: encoding.max_len]
+        word_ids[i, : len(tokens)] = [vocab.get(token, 1) for token in tokens]
+    char_ids, surf = encode_chars(texts, char_vocab, encoding)
     return word_ids, char_ids, surf
 
 
@@ -229,15 +235,19 @@ class EnsemblePredictor:
 
 
 def load_ensemble(manifest_path, *, num_threads=None):
+    from app import bert_ensemble
+
     manifest_path = Path(manifest_path)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("format") != FORMAT or manifest.get("classes") != list(CLASS_IDS):
+    if manifest.get("format") not in (FORMAT, bert_ensemble.FORMAT) or manifest.get("classes") != list(CLASS_IDS):
         raise ValueError("неподдерживаемый формат комплекта или порядок классов")
+    extended = manifest["format"] == bert_ensemble.FORMAT
+    expected_files = bert_ensemble.BUNDLE_FILES if extended else BUNDLE_FILES
     trained_sklearn = manifest["meta"].get("sklearn_version")
     if trained_sklearn and trained_sklearn != sklearn.__version__:
         raise ValueError(f"LR ансамбля требует scikit-learn {trained_sklearn}, установлен {sklearn.__version__}")
     paths = {}
-    for key in BUNDLE_FILES:
+    for key in expected_files:
         entry = manifest["files"][key]
         path = (manifest_path.parent / entry["path"]).resolve()
         if not path.is_relative_to(manifest_path.parent.resolve()):
@@ -249,6 +259,8 @@ def load_ensemble(manifest_path, *, num_threads=None):
     if threads < 1:
         raise ValueError("TORCH_NUM_THREADS должно быть не меньше 1")
     torch.set_num_threads(threads)
+    if extended:
+        return bert_ensemble.load_predictor(manifest, paths), manifest["meta"]
     vocab_data = json.loads(paths["vocab"].read_text(encoding="utf-8"))
     rnn = SpamClickbaitNet(len(vocab_data["word"]), len(vocab_data["char"]))
     char = CharCNN(len(vocab_data["char"]))

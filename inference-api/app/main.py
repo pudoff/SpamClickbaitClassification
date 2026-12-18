@@ -107,8 +107,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         summary="Распознавание речи и классификация сообщений на spam / clickbait / normal.",
         description=(
             "JSON с текстом принимается в /predict, аудиофайл — в /v1/classifications. "
-            "По умолчанию — ансамбль RNN + char-CNN + TF-IDF/LogisticRegression из `Datasets/2_RNN_CNN_LR.ipynb`; "
-            "веса выбраны на dev. Загруженная версия и состав доступны через /model-info. "
+            "По умолчанию используется ensemble_extended с двумя RuBERT-tiny2, char-CNN и TF-IDF/LR. "
+            "Версия модели, веса компонентов и метрики доступны через /model-info. "
             "Низкая уверенность возвращается как `uncertain`, а не как `normal`."
         ),
         lifespan=lifespan,

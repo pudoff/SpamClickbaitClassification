@@ -8,6 +8,7 @@ from pathlib import Path
 DEFAULT_TAU = 0.55
 DEFAULT_TAU_SPAM = 0.65
 DEFAULT_TORCH_THREADS = 2
+DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[1] / "models/ensemble_extended/manifest.json"
 
 
 def _unit_float(name: str, default: float) -> float:
@@ -36,7 +37,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        model_path = Path(os.getenv("MODEL_PATH", "models/ensemble/manifest.json"))
+        model_path = Path(os.getenv("MODEL_PATH", DEFAULT_MODEL_PATH))
         meta_path = Path(os.getenv("MODEL_META_PATH", model_path.with_name("model_meta.json")))
         return cls(
             model_path=model_path,

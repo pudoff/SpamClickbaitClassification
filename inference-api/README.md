@@ -1,6 +1,49 @@
 # inference-api
 
-FastAPI-сервис распознавания русской речи и классификации сообщений: **normal / spam / clickbait**. По умолчанию использует RNN и char-CNN из `Datasets/2_RNN_CNN_LR.ipynb` и сохранённую лучшую TF-IDF/LogisticRegression из первого ноутбука. Веса этого варианта выбраны заново по dev macro-F1. Версия, веса и метрики фактически загруженного комплекта видны через `/model-info`.
+FastAPI распознаёт русскую речь и классифицирует сообщения как **normal / spam / clickbait**. Текст из `POST /predict` и расшифровка из `POST /v1/classifications` поступают в одну модель. Версия, веса, пороги и метрики загруженного комплекта видны через `GET /model-info`.
+
+## 1. Подготовить комплект ансамбля
+
+По умолчанию используется **`ensemble_extended`** из [BertExtension](../BertExtension/REPORT.md). По сохранённым результатам лучшая смесь получила macro-F1 **0.866906** на dev (34 521 текст). На test (86 830 текстов) macro-F1 составил **0.864779**, accuracy — **89.64%**. Это результаты классификации текста до применения порогов уверенности. Оценка качества на реальных голосовых требует отдельной выборки.
+
+| Компонент | Вес | Вход |
+|---|---:|---|
+| `bert_manual` | 0.4 | Исходный текст, до 128 токенов. Линейная голова по последнему CLS |
+| `bert_hf` | 0.2 | Тот же вход, стандартная голова BertForSequenceClassification |
+| `tfidf_exp5` | 0.3 | Нормализация v1, словесные и символьные признаки |
+| `char_cnn` | 0.1 | Нормализация v1, первые 256 символов и 12 признаков полного текста |
+
+У BiGRU вес 0. Для char-CNN нужен только общий `hybrid_bigru/char_vocab.json`. Пятый признак повторяет `set("а-я")` из обучения. Его изменение потребует переобучения.
+
+### Готовый комплект
+
+Скопируйте каталог `inference-api/models/ensemble_extended/` целиком. В него входят `manifest.json`, `config.json`, `tokenizer.json`, `bert_manual.safetensors`, `bert_hf.safetensors`, `char_cnn.safetensors`, `char_vocab.json`, `lr.npz`. Эти файлы исключены из Git. API проверяет SHA-256 всех компонентов. Для классификации готовому комплекту достаточно локальных файлов, без кэша Hugging Face и исходного датасета.
+
+В Compose установите `MODEL_FILE=ensemble_extended/manifest.json` в корневом `.env`. В локальном Python значение по умолчанию вычисляется относительно каталога сервиса. Если переменная `MODEL_PATH` уже задана, она имеет приоритет. При переходе со старого образа запустите `docker compose up -d --build inference-api` из корня проекта.
+
+### Экспорт из BertExtension
+
+Экспорт нужен только при отсутствии готового комплекта или выпуске новых весов. Подготовьте окружение API из `inference-api/requirements.txt`. Для чтения **доверенного** `tfidf_exp5/model.joblib` нужна версия scikit-learn 1.10.0, использованная при обучении. Следующие команды PowerShell из корня проекта устанавливают её в отдельную папку и подключают только к процессу экспорта. API остаётся на версии 1.8.0 и читает числовые массивы и словари из `lr.npz` без pickle.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --no-deps --target .venv/bert-export scikit-learn==1.10.0 narwhals==2.26.0
+Push-Location inference-api
+try {
+    ..\.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, '../.venv/bert-export'); from training.export_bert_ensemble import main; main()"
+    if ($LASTEXITCODE -ne 0) { throw 'Ошибка экспорта' }
+    ..\.venv\Scripts\python.exe -m training.verify_bert_ensemble
+} finally {
+    Pop-Location
+}
+```
+
+Экспорт читает `BertExtension/artifacts/data/split_summary.json`, выбор и метаданные моделей из `artifacts/models/`, оба токенизатора, `bert_hf/final/`, лучшие контрольные точки `bert_manual/best.pt` и `char_cnn/best.pt`, словарь символов и LR. Оптимизаторы, `splits.pkl` и кэш базовой модели не нужны. Для повторного выпуска укажите новый каталог через `--out` и передайте путь его манифеста в проверку через `--manifest`. Существующие каталоги экспорт не заменяет.
+
+Утилита сверки использует `BertExtension/results/error_examples.csv` и `test_proba.npy` четырёх компонентов и ансамбля. Она проверяет совпадение классов и абсолютное отклонение вероятностей до `1e-5` на 107 уникальных текстах декабрьского выпуска. Эта выборка подобрана для анализа ошибок и служит только для проверки переноса.
+
+### Предыдущий ансамбль RNN/CNN/LR
+
+Для переключения укажите `MODEL_FILE=ensemble/manifest.json` в Compose или `MODEL_PATH=models/ensemble/manifest.json` при локальном запуске из `inference-api`. Далее описан экспорт именно этого варианта.
 
 В исходном ансамбле второго ноутбука были веса 0.4/0.4/0.2, test accuracy **0.8669**, macro-F1 **0.8320**. Его LR не был сохранён; попытка повторного обучения не воспроизвела вероятности, поэтому эти метрики не приписываются новой версии. Вместо неподтверждённой копии используется готовая лучшая LR с тем же `split_id=8fcc58bc...`, новые веса подбираются только на dev, затем test оценивается один раз.
 
@@ -12,8 +55,6 @@ FastAPI-сервис распознавания русской речи и кл�
 [инструкцию аудиомодуля](audio_module/README.md#5-эксперимент-на-голосовых).
 Если загружен кандидат с `config.voice_policy`, аудиоэндпоинт применяет указанные
 там пороги. Итоговые метрики требуют раздельных выборок реальных голосовых.
-
-## 1. Подготовить комплект ансамбля
 
 Комплект лежит в `inference-api/models/ensemble/` и в Git не хранится: на другой компьютер передайте каталог целиком или выполните экспорт. Одного `rnn_best.pt` недостаточно — нужны обе сети, словари, LR и манифест.
 
@@ -65,13 +106,13 @@ HTTP 503 (`Service Unavailable`) здесь означает, что серви�
 docker compose logs --tail=50 inference-api
 ```
 
-Например, `FileNotFoundError: ... '/models/ensemble/manifest.json'` означает,
+Например, `FileNotFoundError: ... '/models/ensemble_extended/manifest.json'` означает,
 что манифеста нет по настроенному пути. Compose подключает локальный каталог
 `inference-api/models` к `/models` внутри контейнера. Файлы модели не входят
 в образ и не появляются при его пересборке; в `.gitignore` они исключены из Git.
 
 **Вариант 1 — получить готовый комплект у команды.** Скопируйте целиком каталог
-ансамбля с компьютера, где эта версия модели уже работает. Ожидаемая структура:
+ансамбля с компьютера, где эта версия модели уже работает. Для RuBERT используйте [состав основного комплекта](#готовый-комплект). У прежнего ансамбля следующая структура:
 
 ```text
 inference-api/models/ensemble/
@@ -84,7 +125,7 @@ inference-api/models/ensemble/
 
 Все файлы должны относиться к одному экспорту: манифест содержит их контрольные
 суммы. Одного манифеста, одиночного `rnn_best.pt` или файлов из разных запусков
-недостаточно. В `.env` проверьте строку `MODEL_FILE=ensemble/manifest.json`.
+недостаточно. В `.env` проверьте, что `MODEL_FILE` указывает на выбранный комплект.
 После копирования комплекта выполните из корня:
 
 ```bash
@@ -96,7 +137,7 @@ docker compose up -d --force-recreate inference-api
 `docker compose restart inference-api`: на лету сервис их не перечитывает.
 
 **Вариант 2 — экспортировать комплект из результатов обучения.** Используйте
-команду экспорта выше, если уже есть все перечисленные исходные артефакты
+инструкцию [для RuBERT](#экспорт-из-bertextension) или команду экспорта предыдущего ансамбля, если уже есть все перечисленные исходные артефакты
 в `Datasets/outputs/validation/` и настоящий CSV, полученный через Git LFS.
 Экспорт не обучает отсутствующие модели. Если есть только исходники репозитория,
 сначала нужно получить результаты обучения у команды либо выполнить ноутбуки
@@ -113,7 +154,7 @@ HTTP 200 и `model_loaded=true`. Затем проверьте версию че
 при несовпадении версии sklearn, повреждении файлов или неверных контрольных суммах.
 
 При локальном запуске Python действует тот же принцип: задайте `MODEL_PATH`
-к реальному `manifest.json` (например, `models/ensemble/manifest.json` при запуске
+к реальному `manifest.json` (например, `models/ensemble_extended/manifest.json` при запуске
 из `inference-api`) и перезапустите uvicorn. Переменная `MODEL_FILE` используется
 Compose; локальный Python сам её в `MODEL_PATH` не преобразует.
 
@@ -167,7 +208,7 @@ docker compose --profile telegram run --rm --no-deps bot python -m unittest disc
 В `.env` укажите:
 
 ```dotenv
-MODEL_FILE=ensemble/manifest.json
+MODEL_FILE=ensemble_extended/manifest.json
 API_PORT=8000
 TAU=0.55
 TAU_SPAM=0.65
@@ -189,7 +230,7 @@ Swagger UI: **http://localhost:8000/docs**, OpenAPI: `/openapi.json`, ReDoc: `/r
 
 ```powershell
 Push-Location inference-api
-$env:MODEL_PATH = 'models/ensemble/manifest.json'
+$env:MODEL_PATH = 'models/ensemble_extended/manifest.json'
 poetry run python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 # Остановка: Ctrl+C; затем Pop-Location
 ```
@@ -206,15 +247,15 @@ poetry run python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 В Swagger последовательно откройте endpoint, нажмите **Try it out → Execute**:
 
-1. `GET /healthcheck`: ожидается HTTP 200, `model_loaded=true`, `model_version="rnn-cnn-lr@ensemble-20261018"`.
-2. `GET /model-info`: проверьте `framework="PyTorch + scikit-learn"`, `config.weights`, `config.selection_split="dev"`, версию, метрики и `dataset.split_id`. Сумма весов равна 1; фактические значения записаны экспортом в manifest.json.
+1. `GET /healthcheck` должен вернуть HTTP 200 и `model_loaded=true`. У основного ансамбля версия начинается с `ensemble_extended@rubert-tiny2-`.
+2. В `GET /model-info` проверьте `config.weights`, `config.selection_split="dev"`, версию, метрики и `dataset.split_id`. Сумма весов равна 1. Фактические значения записаны в manifest.json.
 3. `POST /predict`, например:
 
 ```json
 {"text": "Вам одобрен кредит на 300 000 рублей! Перезвоните по номеру 8-800", "threshold": 0.65}
 ```
 
-Ответ должен содержать `model_version="rnn-cnn-lr@ensemble-20261018"` и вероятности `normal`, `spam`, `clickbait` с суммой около 1. Конкретную метку для произвольного текста заранее не гарантируем.
+Ответ должен содержать ту же `model_version`, что и `/healthcheck`, и вероятности `normal`, `spam`, `clickbait` с суммой около 1.
 
 4. Для проверки валидации отправьте `{"text":"123 !!!"}` — ожидается `422`.
 
@@ -263,7 +304,10 @@ Swagger/OpenAPI, шаги экспорта на синтетическом ма�
 |---|---|
 | `app/main.py` | `create_app`, эндпоинты, `get_model` (503, пока модель не загружена; вызывается после валидации тела, поэтому 422 важнее 503), `build_model_info` |
 | `app/model.py` | `load_model` (ансамбль или LR), `LoadedModel` (`name`, `version`, `model_version`, `trained_at`), политика `decide()` → `Decision` |
-| `app/ensemble.py` | RNN/char-CNN, `encode_texts`, `blend`, `EnsemblePredictor`, формат комплекта (`FORMAT`, `COMPONENTS`, `BUNDLE_FILES`, `save_bundle`, `load_ensemble`) |
+| `app/ensemble.py` | Проверка комплектов и SHA-256, загрузка по формату, RNN/char-CNN и общий расчёт символьных признаков |
+| `app/bert_ensemble.py` | Загрузка двух RuBERT, общий токенизатор, выбор нормализации, смесь четырёх компонентов |
+| `training/portable_lr.py`, `app/portable_lr.py` | Перенос TF-IDF и коэффициентов LR из окружения обучения в API через `lr.npz` |
+| `training/export_bert_ensemble.py`, `training/verify_bert_ensemble.py` | Выпуск `ensemble_extended` и сверка вероятностей с BertExtension |
 | `app/labels.py` | `LABELS`, `CLASS_IDS`, `LABEL_IDS`, `N_CLASSES` — единственное место с кодировкой классов |
 | `app/artifacts.py` | `sha256_of`, `load_artifact` (`.joblib` / `.pkl`) |
 | `app/config.py` | `Settings` из окружения: `MODEL_PATH`, `MODEL_META_PATH`, `TAU`, `TAU_SPAM`, `TORCH_NUM_THREADS` |
@@ -280,7 +324,7 @@ Swagger/OpenAPI, шаги экспорта на синтетическом ма�
 
 Поддержка прежних `model.joblib`/`model.pkl` сохранена явно: задайте `MODEL_FILE=model.joblib` в `.env` или `MODEL_PATH=models/model.joblib` при локальном запуске. Это переключение на LR, а не ансамбль.
 
-`python -m training.train` по-прежнему обучает **только LR**, а его исторический случайный split отличается от нового протокола ноутбуков. Этот тренер не создаёт ансамбль и не заменяет описанный экспорт. По умолчанию Compose/API ожидают `ensemble/manifest.json`.
+`python -m training.train` по-прежнему обучает **только LR**, а его исторический случайный split отличается от нового протокола ноутбуков. Этот тренер не создаёт ансамбль и не заменяет описанный экспорт. По умолчанию Compose/API ожидают `ensemble_extended/manifest.json`.
 
 Тренер обучает на нормализации `clean-text-v2` (флаг `--normalizer`) и записывает её в `model_meta.json` → `config.normalizer`; сервис берёт версию оттуда, неизвестная версия даёт 503. Флаг `--test-sample` дополнительно сохраняет `test_sample.pkl` (91 110 строк: `text_raw`, `text_clean`, `label`, `n_words`) для `Datasets/outputs/test_model.py`.
 
@@ -288,7 +332,8 @@ Swagger/OpenAPI, шаги экспорта на синтетическом ма�
 
 | Версия | Функция | Где используется |
 |---|---|---|
-| `notebook-clean-text-v1` | `clean_text` | ноутбуки, выпущенный ансамбль, LR без записи `config.normalizer` |
+| `raw-text-v1` | передача исходного текста | на входе `ensemble_extended`, дальше каждая ветвь применяет свою подготовку |
+| `notebook-clean-text-v1` | `clean_text` | LR и char-CNN в `ensemble_extended`, предыдущий ансамбль, LR без записи `config.normalizer` |
 | `clean-text-v2` | `clean_text_v2` | тренер LR по умолчанию |
 
 v2 приводит текст к нижнему регистру до масок, поэтому ссылки КАПСОМ (`HTTP://…`, `WWW.…`) тоже становятся `url`. На всём `df.csv` обе версии дают одинаковый результат (ссылок КАПСОМ там нет), так что переобучение на v2 не меняет модель; разница проявляется только на реальных входящих сообщениях. Ансамбль перейдёт на v2 после переобучения ноутбуков: экспорт принимает `--normalizer=clean-text-v2`.

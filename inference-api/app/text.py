@@ -20,6 +20,7 @@ NON_LETTER_RE = re.compile(r"[^a-zA-Zа-яА-Я\s]")
 
 NORMALIZER_V1 = "notebook-clean-text-v1"
 NORMALIZER_V2 = "clean-text-v2"
+RAW_TEXT = "raw-text-v1"
 
 
 def clean_text(text: str, fix_yo: bool = True) -> str:
@@ -57,6 +58,9 @@ NORMALIZERS: dict[str, Callable[[str], str]] = {NORMALIZER_V1: clean_text, NORMA
 
 
 def get_normalizer(name: str) -> Callable[[str], str]:
+    if name == RAW_TEXT:
+        # У смешанного ансамбля каждый компонент сам выбирает предобработку.
+        return str
     if name not in NORMALIZERS:
         raise ValueError(f"неизвестная нормализация {name!r}, известны: {sorted(NORMALIZERS)}")
     return NORMALIZERS[name]

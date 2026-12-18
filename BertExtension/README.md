@@ -47,6 +47,8 @@ python -m venv .venv
 
 ## Инференс для бота
 
+Основной API использует отдельный [экспорт ensemble_extended](../inference-api/README.md#1-подготовить-комплект-ансамбля). Сервису достаточно каталога `inference-api/models/ensemble_extended/`. Для сравнения с исследовательской версией ниже приведены команды исходного CLI. Зависимости обучения устанавливайте в отдельное окружение.
+
 После `build_ensembles.py` файл `artifacts/models/selection.json` содержит победителя, выбранного только по dev:
 
 ```powershell

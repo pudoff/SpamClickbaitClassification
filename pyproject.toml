@@ -3,7 +3,20 @@ name = "spam-clickbait-classification"
 version = "0.1.0"
 description = "Сlassification API for spam and clickbait"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi (==0.142.2)", "uvicorn[standard] (==0.54.0)", "pydantic (==2.13.5)", "scikit-learn (==1.8.0)", "joblib (==1.6.0)", "numpy (>=1.24,<2.4)", "torch (==2.10.0)", "python-multipart (==0.0.34)"]
+dependencies = [
+    "fastapi==0.142.2",
+    "uvicorn[standard]==0.54.0",
+    "pydantic==2.13.5",
+    "scikit-learn==1.8.0",
+    "joblib==1.6.0",
+    "numpy>=1.24,<2.4",
+    "torch==2.10.0",
+    "python-multipart==0.0.34",
+    "transformers==4.57.6",
+    "tokenizers==0.22.2",
+    "huggingface-hub==0.36.2",
+    "safetensors==0.7.0",
+]
 
 [tool.poetry]
 package-mode = false
@@ -45,7 +58,6 @@ known-first-party = ["app", "audio_module", "bot", "training", "tests"]
 speech = [
     "faster-whisper==1.2.1",
     "gigaam @ https://github.com/salute-developers/GigaAM/archive/7447938d791c4f3e643386ee22c33777004293a5.tar.gz",
-    "huggingface-hub==0.36.2",
     "silero-vad==6.2.3",
     "torchaudio==2.10.0",
 ]
