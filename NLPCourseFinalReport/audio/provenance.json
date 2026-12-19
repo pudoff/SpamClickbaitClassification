@@ -1,0 +1,9 @@
+{
+  "tts_text": "Поздравляем! Вы выиграли сто тысяч рублей. Чтобы получить приз, срочно перейдите по ссылке и введите номер вашей карты.",
+  "tts": "Microsoft Irina Desktop, SAPI, rate −1",
+  "asr_display": "Vosk 0.3.45 с русской моделью vosk-model-small-ru-0.22",
+  "route_display": "Запись OGG/Opus декодирована в WAV (моно, 16 кГц). Локальный Vosk распознал речь. Полученный текст передан без правок в FastAPI через POST /predict. Полный голосовой маршрут Telegram с GigaAM проверяется отдельно.",
+  "asr_model_url": "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip",
+  "model_sha256": "961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4",
+  "audio_sha256": "c54cbedac0b795074ebd71d075d63c0458e685a261e21a8eedb6e4c47102ac75"
+}

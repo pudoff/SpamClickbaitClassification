@@ -1,0 +1,14 @@
+{
+  "status": "classified",
+  "label": "spam",
+  "label_id": 1,
+  "reason": null,
+  "confidence": 0.9649228608990441,
+  "threshold": 0.65,
+  "scores": {
+    "spam": 0.9649228608990441,
+    "clickbait": 0.0019851752825456957,
+    "normal": 0.03309196381841013
+  },
+  "model_version": "ensemble_extended@rubert-tiny2-fae211618e2d"
+}
